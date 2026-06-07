@@ -1,0 +1,5 @@
+node_modules/
+diagrams/
+package-lock.json
+package.json
+render-diagrams.cjs

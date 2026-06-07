@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ProductSense: From PM Simulation to Product Memory</title>
+    <link rel="stylesheet" href="styles.css?v=11" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="#top" class="site-title">ProductSense Research</a>
+      <nav aria-label="Sections">
+        <a href="#abstract">Abstract</a>
+        <a href="#introduction">Introduction</a>
+        <a href="#methodology">Method</a>
+        <a href="#the-evolution-story">Evolution</a>
+        <a href="#core-finding-adaptive-agents-inside-deterministic-scaffolding">Architecture</a>
+        <a href="#references">References</a>
+      </nav>
+    </header>
+
+    <main id="top" class="paper">
+      <header class="paper-head">
+        <p class="paper-type">Working research paper draft</p>
+        <h1>ProductSense: From PM Simulation to Product Memory</h1>
+        <p class="subtitle">Designing Hybrid Agentic Product Management for Founder-Led Coding-Agent Workflows</p>
+        <p class="meta">Revised June 7, 2026</p>
+      </header>
+
+      <section id="abstract" class="section">
+<h2>Abstract</h2>
+<p>AI coding agents are making software execution faster, cheaper, and more accessible. A founder can now ask an agent to scaffold features, fix bugs, refactor code, run tests, and propose pull requests. But faster implementation does not automatically create better products. The missing layer is product sense: problem framing, customer understanding, scope discipline, backlog quality, sprint sequencing, acceptance criteria, product decisions, and guardrails.</p>
+<p>This paper studies whether agentic AI can automate or simulate product-management work, and what architecture makes that work reliable. The research followed a design science path: a broad AI product-organization concept, a single-phase orchestration lab, a comprehensive multi-agent product platform, and finally a focused product-planning system for founders using coding agents. The most important finding is architectural: deterministic workflows provide necessary structure, but rigid deterministic pipelines fail when product work becomes ambiguous. Non-deterministic agents handle edge cases and messy founder input better, but they need deterministic scaffolding to prevent context loss, loops, hallucinated evidence, and artifact drift.</p>
+<p>The resulting pattern is hybrid agentic product management: adaptive agents reason inside deterministic product structures. ProductSense implements this pattern as a product brain for founder-led software development. It turns founder intent into persistent artifacts such as a product brief, PRD, Sprint Planner-generated board, decisions, guardrails, and artifact dependencies, then exposes that context to coding agents through the Model Context Protocol (MCP). The contribution is not a claim that AI replaces product management. It is a claim that product management can become a persistent, inspectable, machine-readable system that coordinates human intent and AI execution.</p>
+</section>
+<section id="introduction" class="section">
+<h2>1. Introduction</h2>
+<p>The research did not begin with the final product idea. It began with a much larger question: can agentic AI simulate the work of a product organization?</p>
+<p>The first hypothesis was expansive. If product teams move from vision to discovery, strategy, solution design, prioritization, and PRD creation, then perhaps an AI system could model that same lifecycle with specialized agents. One agent could act as a product leader. Others could act as market researchers, competitive analysts, user researchers, product strategists, solution designers, technical product managers, roadmap planners, and sprint planners. The output would be a developer-ready product package.</p>
+<p>That early direction was useful because it made the product-management problem explicit. Product work is not just writing a requirements document. It is a chain of judgments: what problem matters, which user group matters most, which evidence is credible, what should be excluded, which tradeoffs are acceptable, and what a development agent should not change while implementing.</p>
+<p>The research changed as the software-building context changed. Coding agents became capable enough that the bottleneck moved upstream. GitHub describes Copilot cloud agent as able to work in the background on implementation tasks, create plans, make code changes on branches, and open pull requests <a class="citation" href="#ref-5">[5]</a>. OpenAI describes Codex as a cloud-based software engineering agent that can work on many coding tasks in parallel <a class="citation" href="#ref-7">[7]</a>. Anthropic describes Claude Code as an agentic coding system that can read codebases, make changes across files, run tests, and deliver committed code <a class="citation" href="#ref-8">[8]</a>. These tools increase execution capacity, but they still depend on clear product direction.</p>
+<p>The market signal is similar. Stack Overflow&#x27;s 2025 Developer Survey reported that AI tool adoption among developers continued rising, while trust in AI output accuracy declined <a class="citation" href="#ref-4">[4]</a>. This is the important tension for product builders: AI can accelerate work, but unreliable or underspecified work still creates rework. For founders, the risk is not only bad code. It is building the wrong product faster.</p>
+<p>The final research direction therefore became narrower and stronger: ProductSense is a product brain for founders and small teams using coding agents. It gives the founder product structure before and during implementation, and it gives the coding agent machine-readable product context through MCP. The system does not try to make product work fully autonomous. It creates a human-in-the-loop product layer where adaptive agents reason with the founder while deterministic artifacts preserve decisions, scope, and guardrails.</p>
+</section>
+<section id="research-questions" class="section">
+<h2>2. Research Questions</h2>
+<p>This paper is organized around three research questions:</p>
+<ol><li>What product-planning needs are specific to founder-led and micro-SaaS software development, and how do they differ from traditional product-development workflows?</li><li>How should multi-agent AI systems be architected to support open-ended product planning, especially when deterministic pipelines fail under variable inputs?</li><li>How can AI-generated product plans become directly actionable for coding agents through standardized, machine-readable context?</li></ol>
+<p>The answer that emerged is not &quot;use more agents.&quot; It is also not &quot;let the model decide everything.&quot; The answer is a hybrid architecture: conversational, non-deterministic reasoning inside deterministic product scaffolding.</p>
+</section>
+<section id="methodology" class="section">
+<h2>3. Methodology</h2>
+<p>This work is best framed as design science research. Hevner et al. describe design science in information systems as knowledge creation through building and applying designed artifacts <a class="citation" href="#ref-1">[1]</a>. That framing fits this study because the contribution is an artifact and a design rationale, not a controlled user-behavior theory.</p>
+<p>The research used iterative design cycles. Each cycle produced a working artifact, exposed a limitation, and shaped the next cycle. The timeline below was reconstructed from timestamped research documents, implementation notes, generated reports, scenario runs, and code artifacts in the private research archive.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Period</th><th>Design cycle</th><th>Research question at the time</th><th>What changed</th></tr></thead>
+<tbody>
+<tr><td>Sep-Oct 2025</td><td>Complete AI product-organization concept</td><td>Can an AI team simulate the full PM lifecycle?</td><td>Established that PM work needs roles, phase outputs, memory, and quality gates.</td></tr>
+<tr><td>Nov 2025-Jan 2026</td><td>Single-phase orchestration lab</td><td>Can a discovery workflow be reliably orchestrated across specialist agents?</td><td>Revealed loops, context loss, hallucination risk, and framework assumptions.</td></tr>
+<tr><td>Dec 2025-Jan 2026</td><td>Product-research report demonstrations</td><td>Can agents produce credible PM-style discovery outputs?</td><td>Proved depth was possible, but evidence handling and revision behavior needed structure.</td></tr>
+<tr><td>Jan-Apr 2026</td><td>Comprehensive multi-agent product platform</td><td>Can the full product-development lifecycle be implemented as a product system?</td><td>Produced strong artifacts, but the scope was too heavy for solo founders.</td></tr>
+<tr><td>Apr-May 2026</td><td>Focused founder workflow</td><td>What is the minimum useful PM system for AI-native builders?</td><td>Narrowed the product to Define, Plan, and Sprint.</td></tr>
+<tr><td>May-Jun 2026</td><td>Deep Agents product memory and MCP execution surface</td><td>How can product context guide coding-agent execution?</td><td>Adopted a Deep Agents harness on LangGraph, added persistent artifacts, dependency links, guardrails, Sprint Planner-generated tasks, and bounded MCP tools.</td></tr>
+</tbody></table></div>
+<p>The method has an important limitation: this is artifact-based research and scenario-based demonstration, not yet a longitudinal field study with external founders. The paper therefore claims a design pattern and research contribution, not statistically proven superiority.</p>
+</section>
+<section id="the-evolution-story" class="section">
+<h2>4. The Evolution Story</h2>
+
+<figure id="fig-trajectory">
+  <div class="figure-panel timeline-diagram" role="img" aria-label="Five-stage design trajectory from full product-management simulation to Deep Agents product memory.">
+    <div class="timeline-row">
+      <div class="timeline-date">Sep-Oct 2025</div>
+      <div class="timeline-mark">1</div>
+      <div class="timeline-card">
+        <strong>Full PM simulation</strong>
+        <span>Modeled roles, phases, deliverables, memory, and quality gates.</span>
+      </div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Nov 2025-Jan 2026</div>
+      <div class="timeline-mark">2</div>
+      <div class="timeline-card">
+        <strong>Discovery orchestration lab</strong>
+        <span>Tested specialist routing; exposed loops, context loss, source-control problems, and brittle sequencing.</span>
+      </div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Jan-Apr 2026</div>
+      <div class="timeline-mark">3</div>
+      <div class="timeline-card">
+        <strong>Comprehensive product platform</strong>
+        <span>Proved deep PM artifacts were possible, but the system was too ceremonial for founder-led builds.</span>
+      </div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">Apr-May 2026</div>
+      <div class="timeline-mark">4</div>
+      <div class="timeline-card">
+        <strong>Founder workflow</strong>
+        <span>Compressed the visible journey around define, plan, and sprint-generation decisions.</span>
+      </div>
+    </div>
+    <div class="timeline-row">
+      <div class="timeline-date">May-Jun 2026</div>
+      <div class="timeline-mark">5</div>
+      <div class="timeline-card">
+        <strong>Deep Agents product memory</strong>
+        <span>Moved to adaptive PM orchestration, persistent product memory, Sprint Planner board generation, and bounded MCP tools.</span>
+      </div>
+    </div>
+  </div>
+  <figcaption>Figure 1. Design evolution from full PM simulation to Deep Agents product memory.</figcaption>
+</figure>
+
+<h3>4.1 The Original Vision: Simulate the Product Organization</h3>
+<p>The original system imagined a complete AI product-development team. It mirrored the lifecycle of enterprise product work: vision, discovery, strategy, solution definition, prioritization, and a final build kit. The system used specialized roles and phase-specific deliverables. It could produce project briefs, discovery reports, strategic frameworks, feature definitions, roadmaps, PRDs, sprint backlogs, and technical recommendations.</p>
+<p>This first vision was intentionally comprehensive. It gave the research a clear baseline: if agentic AI is going to support product management, it must do more than summarize a founder&#x27;s idea. It must coordinate multiple kinds of product judgment. It must remember prior decisions. It must preserve evidence. It must know when a draft is not ready. It must eventually create something a builder can act on.</p>
+<p>The limitation was not that the vision was wrong. It was too broad for the audience that later became important. A six-phase product organization is useful for understanding PM as a domain, but founder-led software development does not always need enterprise PM ceremony.</p>
+<h3>4.2 The Orchestration Problem: Product Work Is Not a Simple Pipeline</h3>
+<p>The next stage focused on a single phase: discovery. The research tested whether a director agent could coordinate specialist agents to produce a useful market, competitor, and user-research report. This became the core orchestration lab.</p>
+<figure id="fig-framework-exploration">
+  <div class="figure-panel strategy-diagram" role="img" aria-label="Comparison of orchestration strategies tested during the discovery research cycle.">
+    <article class="strategy-card">
+      <h4>Manual orchestration</h4>
+      <p><b>Useful signal</b> Maximum control over each handoff.</p>
+      <p><b>Research lesson</b> Coordination needed automation, but not opacity.</p>
+    </article>
+    <article class="strategy-card">
+      <h4>Hierarchical agents</h4>
+      <p><b>Useful signal</b> Clear director-specialist delegation.</p>
+      <p><b>Research lesson</b> The coordinator needed explicit memory and tool contracts.</p>
+    </article>
+    <article class="strategy-card">
+      <h4>Sequential crews</h4>
+      <p><b>Useful signal</b> Predictable phase ordering.</p>
+      <p><b>Research lesson</b> Stages should guide judgment, not force a railway.</p>
+    </article>
+    <article class="strategy-card">
+      <h4>Event and state flows</h4>
+      <p><b>Useful signal</b> Routing, status, and branching became inspectable.</p>
+      <p><b>Research lesson</b> State is necessary, but state alone is not product reasoning.</p>
+    </article>
+    <article class="strategy-card">
+      <h4>Direct LLM conversation</h4>
+      <p><b>Useful signal</b> Flexible repair, clarification, and edge-case handling.</p>
+      <p><b>Research lesson</b> Conversation needed an authoritative product record.</p>
+    </article>
+    <article class="strategy-card">
+      <h4>Deep Agents on LangGraph</h4>
+      <p><b>Useful signal</b> Planning, isolated specialists, skills, permissions, interrupts, and checkpointed state.</p>
+      <p><b>Research lesson</b> Best fit when paired with domain-owned artifacts and MCP permissions.</p>
+    </article>
+  </div>
+  <figcaption>Figure 2. Orchestration design-space comparison; the approaches were experiments, not a production sequence.</figcaption>
+</figure>
+<p>The early intuition favored determinism. A deterministic workflow is attractive because it seems controllable: clarify the brief, gather evidence, synthesize findings, revise the report, and stop. The problem is that product work does not stay inside a fixed path. A consumer app, developer tool, marketplace, and internal workflow product require different questions, different evidence depth, and different specialist routing.</p>
+<p>Several failure patterns appeared:</p>
+<ul><li>Agents looped when delegation rules were not bounded.</li><li>Agents lost context when conversation history was truncated.</li><li>Agents sometimes fabricated research-like statements without strong source control.</li><li>Frameworks imposed assumptions about order, handoff, or state that did not always match open-ended product reasoning.</li><li>Rigid stages made agents behave as if every revision meant restarting the whole process.</li></ul>
+<figure id="fig-failure-modes">
+  <div class="figure-panel failure-diagram" role="img" aria-label="Observed orchestration failure modes leading to hybrid control requirements.">
+    <div class="diagram-kicker">Observed during orchestration experiments</div>
+    <div class="failure-grid">
+      <article class="diagram-card tone-rose">
+        <strong>Rigid stage labels</strong>
+        <span>Revision requests made agents restart work instead of adapting the current artifact.</span>
+      </article>
+      <article class="diagram-card tone-amber">
+        <strong>Truncated history</strong>
+        <span>Prior product context disappeared as conversations and specialist outputs grew.</span>
+      </article>
+      <article class="diagram-card tone-lavender">
+        <strong>Unbounded delegation</strong>
+        <span>Specialists could loop between roles without a clear stop condition.</span>
+      </article>
+      <article class="diagram-card tone-blue">
+        <strong>Weak source control</strong>
+        <span>Research-like claims needed stronger evidence gates and artifact authority.</span>
+      </article>
+    </div>
+    <div class="diagram-arrow-row"><span>together created</span></div>
+    <div class="diagram-pair">
+      <article class="diagram-card tone-rose emphasis">
+        <strong>Failure pattern</strong>
+        <span>Reset behavior, context loss, loops, and hallucinated evidence.</span>
+      </article>
+      <article class="diagram-card tone-mint emphasis">
+        <strong>Control requirement</strong>
+        <span>State, loop bounds, source gates, product-memory authority, and tool permissions.</span>
+      </article>
+    </div>
+  </div>
+  <figcaption>Figure 3. Failure modes that pushed the research toward hybrid control.</figcaption>
+</figure>
+<p>The most important failure was conceptual. Deterministic pipelines made the system look organized, but they became brittle when the founder&#x27;s input or the director&#x27;s revision request did not fit the expected stage. Removing structure entirely was not viable either. Without state, constraints, and authoritative artifacts, the agents could drift.</p>
+<p>The research lesson was the first core finding:</p>
+<blockquote>Product planning needs adaptive reasoning, but adaptive reasoning needs deterministic scaffolding.</blockquote>
+<h3>4.3 State, Memory, and the Turn Toward Hybrid Control</h3>
+<p>The framework experiments showed that agent systems need explicit state when they handle long-running product work. LangGraph&#x27;s documentation emphasizes durable execution, streaming, human-in-the-loop control, persistence, and memory for stateful agent orchestration <a class="citation" href="#ref-12">[12]</a>. Deep Agents extends that runtime with a higher-level harness for complex work: planning, context management, subagent delegation, permissions, long-term memory, and human-in-the-loop behavior <a class="citation" href="#ref-16">[16]</a>. CrewAI&#x27;s current architecture describes Flows as the state and control layer, and Crews as teams of autonomous agents that perform delegated work <a class="citation" href="#ref-11">[11]</a>. AutoGen similarly frames multi-agent applications around customizable, conversable agents and event-driven agent systems <a class="citation" href="#ref-13">[13]</a>.</p>
+<p>These external frameworks clarified the design space. The research did not conclude that one framework is universally correct. It concluded that product-management agents need two separate capabilities:</p>
+<ul><li>Intelligence: the ability to interpret ambiguous founder input, ask clarifying questions, reason across evidence, and adjust depth.</li><li>Control: the ability to preserve state, limit loops, manage artifacts, version decisions, and expose reliable outputs.</li></ul>
+<p>The architecture therefore moved from &quot;pipeline of agents&quot; to &quot;conversation governed by state.&quot; The director-specialist pattern survived. The deterministic stage machine did not. In the current design, the product orchestrator uses a product-arc skill as an adaptive playbook rather than a fixed railway, plans multi-step work with the harness planning tool, delegates heavy work to isolated specialists, and records durable product state through domain tools rather than through chat memory.</p>
+<h3>4.4 The Comprehensive Platform: Technically Strong, Strategically Too Heavy</h3>
+<p>After the orchestration lab, the work scaled into a comprehensive product-development platform. It implemented the larger vision: multiple phases, many specialized agents, real-time conversations, dedicated knowledge bases, dashboards, and structured product artifacts.</p>
+<figure id="fig-platform-architecture">
+  <div class="figure-panel platform-diagram" role="img" aria-label="Comprehensive product-development platform showing phase managers, specialist agents, and the later scope mismatch.">
+    <div class="diagram-card tone-blue platform-input">
+      <strong>Founder input</strong>
+      <span>idea, goals, constraints, market context</span>
+    </div>
+    <div class="diagram-arrow-row"><span>expanded into</span></div>
+    <section class="diagram-shell tone-lavender">
+      <div class="shell-heading">
+        <strong>Comprehensive product-development platform</strong>
+        <span>phase managers, specialist agents, knowledge bases, dashboards</span>
+      </div>
+      <div class="phase-grid">
+        <article class="diagram-card tone-blue"><strong>Vision</strong><span>project brief</span></article>
+        <article class="diagram-card tone-mint"><strong>Discovery</strong><span>market, user, competitor research</span></article>
+        <article class="diagram-card tone-amber"><strong>Strategy</strong><span>positioning, GTM, business model</span></article>
+        <article class="diagram-card tone-lavender"><strong>Solution</strong><span>features, UX, feasibility</span></article>
+        <article class="diagram-card tone-slate"><strong>Prioritization</strong><span>roadmap, scoring, metrics</span></article>
+        <article class="diagram-card tone-rose"><strong>Build kit</strong><span>PRD, architecture, sprint backlog</span></article>
+      </div>
+    </section>
+    <div class="diagram-arrow-row"><span>proved depth, but revealed fit problem</span></div>
+    <div class="diagram-pair">
+      <article class="diagram-card tone-mint emphasis">
+        <strong>Validated capability</strong>
+        <span>Deep product artifacts were technically possible.</span>
+      </article>
+      <article class="diagram-card tone-amber emphasis">
+        <strong>Scope mismatch</strong>
+        <span>The system was too ceremonial for solo founders using coding agents.</span>
+      </article>
+    </div>
+  </div>
+  <figcaption>Figure 4. Comprehensive platform architecture from the high-scope product-system phase.</figcaption>
+</figure>
+<p>This stage proved that multi-agent AI could produce deep product work. It also revealed a strategic mismatch. The platform generated enterprise-style outputs: market sizing, competitive positioning, go-to-market strategy, technical architecture, PRDs, and sprint backlogs. Those outputs can be valuable, but they are not always what a solo founder needs before asking a coding agent to build.</p>
+<p>The audience had become clearer. The most interesting user was not a large product organization. It was a founder or very small team using coding agents to ship software quickly. MicroConf&#x27;s State of Independent SaaS report positions bootstrapped SaaS founders as a distinct community making decisions with incomplete information <a class="citation" href="#ref-15">[15]</a>. That is a different environment from enterprise PM. The founder needs product discipline, but not a full product bureaucracy.</p>
+<p>The second core finding emerged:</p>
+<blockquote>A product-agent system can be technically successful and still be wrong-sized for its user.</blockquote>
+<p>Scope calibration became as important as agent orchestration.</p>
+<figure id="fig-scope-calibration">
+  <div class="figure-panel scope-diagram" role="img" aria-label="Scope calibration comparing enterprise product-management simulation with founder-led coding-agent workflows.">
+    <div class="scope-column tone-lavender">
+      <h4>Enterprise PM simulation</h4>
+      <div class="scope-row"><b>Decision pace</b><span>Longer analysis cycles</span></div>
+      <div class="scope-row"><b>Needed artifacts</b><span>Strategy, GTM, architecture, roadmap</span></div>
+      <div class="scope-row"><b>Primary risk</b><span>Incomplete cross-functional planning</span></div>
+      <div class="scope-row"><b>Research implication</b><span>The architecture could produce depth.</span></div>
+    </div>
+    <div class="scope-pivot">
+      <span>pivot</span>
+      <b>right-size the system to the actual builder</b>
+    </div>
+    <div class="scope-column tone-mint">
+      <h4>Founder-led coding-agent workflow</h4>
+      <div class="scope-row"><b>Decision pace</b><span>Fast scope decisions</span></div>
+      <div class="scope-row"><b>Needed artifacts</b><span>Brief, MVP cut, sprint, guardrails</span></div>
+      <div class="scope-row"><b>Primary risk</b><span>Building the wrong thing faster</span></div>
+      <div class="scope-row"><b>Research implication</b><span>Scope had to be calibrated to the user.</span></div>
+    </div>
+  </div>
+  <figcaption>Figure 5. Scope calibration that drove the pivot from enterprise PM simulation to founder workflow.</figcaption>
+</figure>
+<h3>4.5 The Pivot: From Product Organization to Product Brain</h3>
+<p>The final architecture narrowed the workflow to what the target user actually needed:</p>
+<ol><li>Define: clarify the problem, users, pain points, competitive context, and customer voice.</li><li>Plan: translate the product brief into solution options, feature mapping, technical direction, and MVP priorities.</li><li>Sprint: turn the plan into coding-agent-ready tasks with acceptance criteria, constraints, execution context, and verification guidance.</li></ol>
+<p>This is not less product management. It is product management compressed around the founder&#x27;s real decision sequence. The founder does not need every possible PM artifact. The founder needs enough structure to avoid building the wrong thing, enough evidence to choose a direction, enough clarity to cut scope, and enough operational detail for a coding agent to execute.</p>
+<p>The current system is therefore best described as a product brain. It has a PM orchestrator that collaborates with the founder, specialist agents that perform research and synthesis, a product-arc playbook that guides but does not script the route, canonical artifacts that preserve product truth, dynamic artifacts that visualize tradeoffs, a coherence graph that tracks dependencies and supersession, and an MCP execution surface that exposes product context to coding agents.</p>
+<p>The important architectural narrowing is ownership. The Sprint Planner generates the sprint board from approved PRD context, decisions, guardrails, and product records. Coding agents do not own product scope or task creation. They read the board, execute tasks, update operational state, log files touched, record IDE-resolved decisions, and request clarification when the plan is insufficient.</p>
+</section>
+<section id="literature-and-market-context" class="section">
+<h2>5. Literature and Market Context</h2>
+<h3>5.1 Product Development Assumptions</h3>
+<p>Agile software development emphasizes working software, customer collaboration, and responding to change <a class="citation" href="#ref-2">[2]</a>. The Agile principles also emphasize frequent delivery, close collaboration, simplicity, and regular reflection <a class="citation" href="#ref-2">[2]</a>. Scrum formalizes a lightweight framework around product backlog management, sprint planning, sprint goals, inspection, and adaptation <a class="citation" href="#ref-3">[3]</a>.</p>
+<p>These ideas matter because ProductSense does not reject product discipline. It adapts product discipline to a new builder context. Traditional Scrum assumes a Scrum Team, Product Owner, Developers, and recurring events. Founder-led coding-agent workflows often do not have that team structure. The founder may be the product owner, researcher, designer, and development manager at once, with coding agents acting as execution capacity.</p>
+<p>The design problem is therefore not how to copy Scrum into AI. It is how to preserve the useful product functions of Scrum and Agile: customer value, scope control, backlog clarity, feedback, inspection, and adaptation.</p>
+<h3>5.2 Multi-Agent AI Systems</h3>
+<p>The research sits inside a fast-moving multi-agent AI landscape. ChatDev showed that specialized language-model agents can collaborate through structured communication for software development tasks <a class="citation" href="#ref-14">[14]</a>. AutoGen provides a framework for composing conversable agents with tools and human input <a class="citation" href="#ref-13">[13]</a>. CrewAI separates stateful Flows from autonomous Crews <a class="citation" href="#ref-11">[11]</a>. LangGraph focuses on durable, stateful, long-running agent orchestration with human-in-the-loop control <a class="citation" href="#ref-12">[12]</a>.</p>
+<p>The current implementation uses the Deep Agents harness because the research problem is not a single prompt or a short workflow. It is a long-running product conversation that needs planning, specialist delegation, context isolation, read-only domain knowledge, permission boundaries, persistent state, and human judgment at critical points. Official Deep Agents documentation describes the harness as supporting planning, file-system-backed context management, subagent spawning, permissions, skills, memory, and MCP tools <a class="citation" href="#ref-16">[16]</a>. The subagent model is especially relevant because specialist work can create context bloat; Deep Agents documentation frames subagents as a way to isolate detailed work while keeping the main coordinator focused on high-level orchestration <a class="citation" href="#ref-17">[17]</a>.</p>
+<p>LangGraph remains the underlying runtime fit because ProductSense needs durable, resumable product sessions. LangGraph persistence saves graph state as checkpoints and enables human-in-the-loop workflows, memory, time travel, and fault-tolerant execution <a class="citation" href="#ref-18">[18]</a>. Its interrupt mechanism pauses execution for external input, saves state, and resumes with a command payload, which maps directly to founder clarification and product-decision checkpoints <a class="citation" href="#ref-19">[19]</a>.</p>
+<p>These systems show that multi-agent collaboration is technically possible. They also show why framework choice alone is not the research contribution. ProductSense&#x27;s contribution is the product-management design pattern: a PM-mediated conversation grounded in product artifacts that later become execution context.</p>
+<h3>5.3 Coding Agents and the Product Context Gap</h3>
+<p>Coding agents are increasingly able to execute tasks that previously required a developer to move manually across repository setup, implementation, testing, and pull-request creation. GitHub&#x27;s Copilot cloud agent documentation describes background work on repository tasks, implementation planning, code changes, and pull requests <a class="citation" href="#ref-5">[5]</a>. GitHub&#x27;s product announcement also notes that MCP can give the coding agent access to external data and capabilities <a class="citation" href="#ref-6">[6]</a>. OpenAI&#x27;s Codex announcement emphasizes independent cloud sandboxes, code edits, tests, logs, and pull-request review <a class="citation" href="#ref-7">[7]</a>. Anthropic describes Claude Code as project-level coding rather than autocomplete <a class="citation" href="#ref-8">[8]</a>.</p>
+<p>This matters because coding agents need context. They can act, but they do not automatically know which user problem matters most, why a feature is in scope, which tradeoffs the founder already made, or which guardrails must be preserved. A chat prompt is not a product memory.</p>
+<p>MCP is relevant because it standardizes how AI applications connect to tools, data sources, and workflows <a class="citation" href="#ref-9">[9]</a>, <a class="citation" href="#ref-10">[10]</a>. ProductSense uses this direction to turn product artifacts into a context surface for execution agents.</p>
+</section>
+<section id="core-finding-adaptive-agents-inside-deterministic-scaffolding" class="section">
+<h2>6. Core Finding: Adaptive Agents Inside Deterministic Scaffolding</h2>
+
+<figure id="fig-hybrid-principle">
+  <div class="figure-panel hybrid-diagram" role="img" aria-label="Hybrid architecture principle combining adaptive reasoning with deterministic scaffolding.">
+    <div class="hybrid-inputs">
+      <article class="diagram-card tone-blue emphasis">
+        <strong>Adaptive reasoning</strong>
+        <span>ambiguous input, clarifying questions, contextual tradeoffs, recovery from edge cases</span>
+      </article>
+      <article class="diagram-card tone-amber emphasis">
+        <strong>Deterministic scaffolding</strong>
+        <span>artifact authority, state and provenance, loop limits, permissions, tool contracts</span>
+      </article>
+    </div>
+    <div class="diagram-arrow-row"><span>combined as</span></div>
+    <article class="diagram-card tone-mint hybrid-core">
+      <strong>Hybrid product system</strong>
+      <span>Agents reason; artifacts remember.</span>
+    </article>
+    <div class="diagram-chain">
+      <span>Founder intent</span>
+      <b></b>
+      <span>Product memory</span>
+      <b></b>
+      <span>MCP execution context</span>
+      <b></b>
+      <span>Coding-agent feedback</span>
+    </div>
+  </div>
+  <figcaption>Figure 6. Hybrid architecture principle: adaptive reasoning inside deterministic scaffolding.</figcaption>
+</figure>
+
+<p>The central architectural finding can be stated simply:</p>
+<blockquote>Deterministic systems are reliable but brittle. Non-deterministic agents are flexible but unstable. Product planning needs both.</blockquote>
+<p>Deterministic structure is necessary for:</p>
+<ul><li>authoritative artifacts,</li><li>artifact schemas,</li><li>decision history,</li><li>status tracking,</li><li>loop limits,</li><li>permissions,</li><li>versioning,</li><li>repeatable output formats,</li><li>coding-agent tool contracts.</li></ul>
+<p>Non-deterministic reasoning is necessary for:</p>
+<ul><li>ambiguous founder input,</li><li>incomplete or conflicting evidence,</li><li>contextual tradeoffs,</li><li>discovery pivots,</li><li>prioritization judgment,</li><li>conversational repair,</li><li>edge cases that a fixed pipeline did not anticipate.</li></ul>
+<p>The hybrid pattern separates responsibility. Agents reason, question, synthesize, and propose. The system stores, constrains, exposes, and verifies. In this model, the product artifacts are not passive documents. They are the memory layer that lets agentic product work persist across conversations and execution cycles.</p>
+</section>
+<section id="the-productsense-framework" class="section">
+<h2>7. The ProductSense Framework</h2>
+<p>Figure 7 separates actor, runtime, and persistence boundaries. The founder is not inside the Deep Agents harness. The founder interacts through the ProductSense interface, while the harness runs the PM Orchestrator, built-in planning and delegation controls, specialist subagents, interrupts, permissions, and checkpointed state. Product memory is a ProductSense-owned persistence layer reached through domain tools, and MCP exposes a bounded execution surface to coding agents.</p>
+
+<figure id="fig-productsense-framework">
+  <div class="figure-panel ps-layered-diagram" role="img" aria-label="ProductSense harness architecture with four layers: external actors, ProductSense interfaces, Deep Agents harness runtime, and ProductSense product memory.">
+    <section class="ps-layer">
+      <div class="layer-heading">
+        <strong>External actors</strong>
+        <span>outside ProductSense</span>
+      </div>
+      <div class="ps-two-col">
+        <article class="diagram-card tone-blue emphasis">
+          <strong>Founder / builder</strong>
+          <span>provides intent, feedback, approvals, and product decisions</span>
+        </article>
+        <article class="diagram-card tone-amber emphasis">
+          <strong>Coding agents</strong>
+          <span>Cursor, Claude Code, Codex, Copilot; implement approved tasks</span>
+        </article>
+      </div>
+    </section>
+
+    <div class="ps-bridge-row">
+      <span>intent and approvals</span>
+      <span>task context down; execution state and questions up</span>
+    </div>
+
+    <section class="ps-app-shell">
+      <div class="shell-heading">
+        <strong>ProductSense application boundary</strong>
+        <span>interfaces, agent runtime, domain tools, memory</span>
+      </div>
+
+      <section class="ps-layer ps-interface-layer">
+        <div class="layer-heading">
+          <strong>ProductSense interfaces</strong>
+          <span>owned by ProductSense; not part of the agent harness</span>
+        </div>
+        <div class="ps-two-col">
+          <article class="diagram-card tone-blue">
+            <strong>ProductSense UI / API</strong>
+            <span>starts product sessions, streams progress, resumes founder interrupts</span>
+          </article>
+          <article class="diagram-card tone-blue">
+            <strong>MCP server / tools</strong>
+            <span>read product context, update execution state, request clarification</span>
+          </article>
+        </div>
+      </section>
+
+      <div class="ps-wide-flow">
+        <span>UI/API sends founder messages into the PM run; MCP routes coding-agent questions back to ProductSense.</span>
+      </div>
+
+      <section class="ps-layer ps-runtime-layer">
+        <div class="layer-heading">
+          <strong>Deep Agents harness on LangGraph</strong>
+          <span>agent runtime boundary</span>
+        </div>
+
+        <div class="harness-cap-grid">
+          <article class="diagram-card tone-slate">
+            <strong>Product-arc skill</strong>
+            <span>adaptive PM playbook loaded as domain guidance</span>
+          </article>
+          <article class="diagram-card tone-amber">
+            <strong>Planning</strong>
+            <span>write_todos keeps the agent task plan explicit</span>
+          </article>
+          <article class="diagram-card tone-rose">
+            <strong>Steering</strong>
+            <span>interrupts pause for founder decisions</span>
+          </article>
+          <article class="diagram-card tone-lavender">
+            <strong>State</strong>
+            <span>LangGraph checkpoints resume long-running sessions</span>
+          </article>
+        </div>
+
+        <div class="ps-runtime-main">
+          <article class="diagram-card tone-mint ps-orchestrator">
+            <strong>PM Orchestrator</strong>
+            <span>main agent; single founder-facing product manager</span>
+            <div class="ps-loop">Clarify -> Plan -> Delegate -> Review -> Persist</div>
+          </article>
+          <div class="ps-runtime-exchange">
+            <span>delegates</span>
+            <b></b>
+            <span>returns reports</span>
+          </div>
+          <div class="ps-specialists">
+            <div class="stack-title">Specialist subagents via task tool</div>
+            <article class="diagram-card tone-blue">
+              <strong>Research specialists</strong>
+              <span>problem, users, competitors, risks, technical tradeoffs</span>
+            </article>
+            <article class="diagram-card tone-rose">
+              <strong>Synthesis specialists</strong>
+              <span>PRD Writer, Sprint Planner, Guardrail Compiler</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <div class="ps-wide-flow">
+        <span>Approved outputs are written by ProductSense domain tools, not by coding agents.</span>
+      </div>
+
+      <section class="ps-layer ps-memory-layer-v2">
+        <div class="layer-heading">
+          <strong>Product memory and persistence</strong>
+          <span>authoritative product record used by planning and execution</span>
+        </div>
+        <div class="ps-three-col">
+          <article class="diagram-card tone-blue">
+            <strong>Product domain tools</strong>
+            <span>create/update PRD, decisions, guardrails, dependencies, sprint board</span>
+          </article>
+          <article class="diagram-card tone-mint">
+            <strong>Product memory store</strong>
+            <span>product record, artifacts, decisions, guardrails, status</span>
+          </article>
+          <article class="diagram-card tone-lavender">
+            <strong>Coherence + sprint state</strong>
+            <span>derived_from, constrains, supersedes, needs_review; Sprint Planner-generated board</span>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <div class="feedback-band tone-rose">Clarification loop: coding agents ask through MCP; ProductSense routes the question to product memory, the PM Orchestrator, or the founder through an interrupt.</div>
+  </div>
+  <figcaption>Figure 7. ProductSense harness architecture: external actors connect through ProductSense interfaces; the Deep Agents harness runs PM orchestration; domain tools persist product memory; MCP exposes bounded execution context.</figcaption>
+</figure>
+
+<h3>7.1 Design Principles</h3>
+<p>The current ProductSense framework is built around five design principles.</p>
+<p>Conversational over sequential: product planning is treated as an evolving conversation, not a one-way pipeline. The founder can clarify, correct, disagree, and steer the work at any point.</p>
+<p>Focused over comprehensive: the system does not try to reproduce every enterprise PM artifact. It focuses on the artifacts a founder needs to make decisions and hand work to a coding agent.</p>
+<p>Human-in-the-loop throughout: the founder is not merely an approver at the end. The founder participates in the reasoning loop and remains accountable for product judgment.</p>
+<p>Machine-readable by default: the output is not only a readable plan. It becomes structured context for coding agents through MCP.</p>
+<p>Execution boundary by design: the PM system owns scope, PRD, guardrails, and sprint generation. Coding agents own implementation and can report execution state back into the system.</p>
+<h3>7.2 Three-Phase Architecture</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Phase</th><th>Product question</th><th>Main output</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td>Define</td><td>What problem, user, and market gap are we solving?</td><td>Product brief with pain points, target users, evidence, and competitive context</td><td>Prevents the founder from starting implementation with a vague idea.</td></tr>
+<tr><td>Plan</td><td>What solution should be built, and what should be excluded?</td><td>Feature backlog, MVP cut, technical direction, dependencies, and risks</td><td>Turns product insight into scope discipline.</td></tr>
+<tr><td>Sprint</td><td>What should the coding agent build next?</td><td>Sprint items with acceptance criteria, execution context, verification guidance, and constraints</td><td>Converts product planning into executable work without taking over implementation design.</td></tr>
+</tbody></table></div>
+<p>The three visible phases are the founder-facing simplification. Internally, the system uses an adaptive product arc: problem, users, friction, positioning, risks, solutions, features, MVP cut, screens where relevant, PRD, guardrails, and sprint. The arc is a map, not a fixed sequence. A tiny utility may skip several steps; a risky B2B workflow may require deeper validation before scope is cut.</p>
+<p>The director-specialist model keeps the interaction manageable. The founder speaks to the PM orchestrator. The orchestrator delegates to specialists when research, technical reasoning, PRD drafting, guardrail compilation, or sprint planning is needed. The founder does not have to manage a swarm of agents.</p>
+<h3>7.3 Canonical Artifacts</h3>
+<p>The system maintains canonical artifacts that act as product memory:</p>
+<ul><li>Product brief: the problem, user, pain, context, and evidence.</li><li>Product record: discovery artifacts, solutions, features, PRD sections, decisions, guardrails, and review state.</li><li>PRD: the product definition and functional scope.</li><li>Sprint board: a generated task board produced by the Sprint Planner from the approved product context.</li><li>Decisions: explicit product choices and tradeoffs, including autonomous PM answers and IDE-resolved implementation decisions.</li><li>Guardrails: constraints the coding agent should preserve.</li><li>Coherence graph: relationships such as &quot;derived from,&quot; &quot;constrains,&quot; and &quot;supersedes.&quot;</li></ul>
+<p>This matters because agent conversations are transient. Product decisions are not. When a coding agent implements a feature, it needs to know which artifact is authoritative, which decision created the task, and which guardrails should prevent accidental drift. When an upstream product node changes, the coherence graph flags direct dependents for review rather than silently letting stale tasks survive.</p>
+<h3>7.4 MCP Bridge</h3>
+<p>The MCP bridge turns ProductSense from a planning tool into an execution-context system. Through MCP, a coding agent can retrieve session context, read the current task, inspect the PRD, retrieve guardrails, inspect decisions, update task status, complete a task, log files touched, record an IDE-resolved decision, or request clarification.</p>
+<p>The bridge changes the meaning of a product artifact. A sprint item is no longer only a card a human reads. It becomes a tool-readable work unit. A guardrail is no longer only a paragraph in a document. It becomes a constraint available to the coding agent before implementation. A blocker is no longer trapped in the IDE or pull request. It can flow back into the product-planning context.</p>
+<p>The boundary is deliberately strict. Coding agents can update operational execution state, but they cannot create new tasks, reorder the sprint, edit the PRD, define scope, or override guardrails. If they need product judgment, they ask through the clarification path. The PM system can answer from context when confidence is high, or open a founder decision when the question changes scope or carries low confidence.</p>
+<figure id="fig-mcp-loop">
+  <div class="figure-panel mcp-contract-diagram" role="img" aria-label="MCP execution contract showing how coding agents read product context, write execution state, request clarification, and stay inside product-scope boundaries.">
+    <div class="mcp-loop-map">
+      <article class="diagram-card tone-mint emphasis">
+        <strong>Product memory + sprint board</strong>
+        <span>PRD, decisions, guardrails, approved tasks, acceptance criteria</span>
+      </article>
+      <div class="diagram-exchange">
+        <span>read</span>
+        <b></b>
+        <span>write back</span>
+      </div>
+      <article class="diagram-card tone-blue emphasis">
+        <strong>MCP execution surface</strong>
+        <span>bounded tools that expose context and receive execution updates</span>
+      </article>
+      <div class="diagram-exchange">
+        <span>task context</span>
+        <b></b>
+        <span>status + questions</span>
+      </div>
+      <article class="diagram-card tone-amber emphasis">
+        <strong>Coding agent</strong>
+        <span>implements approved tasks in the workspace</span>
+      </article>
+    </div>
+
+    <div class="mcp-lane-grid">
+      <article class="mcp-lane tone-blue">
+        <div class="lane-number">1</div>
+        <div>
+          <h4>Read approved work context</h4>
+          <p>The agent receives the current task, PRD context, decisions, and guardrails before implementation.</p>
+          <small>get_session_context, list_tasks, get_task, get_prd, get_decisions_log, get_guardrails</small>
+        </div>
+      </article>
+      <article class="mcp-lane tone-mint">
+        <div class="lane-number">2</div>
+        <div>
+          <h4>Write execution state</h4>
+          <p>The agent reports task status, completion notes, and files touched back into the Sprint Planner-generated board.</p>
+          <small>update_task_status, complete_task, log_files_touched</small>
+        </div>
+      </article>
+      <article class="mcp-lane tone-amber">
+        <div class="lane-number">3</div>
+        <div>
+          <h4>Log implementation decisions</h4>
+          <p>IDE-level choices can be recorded without giving the coding agent authority to redefine product scope.</p>
+          <small>log_decision</small>
+        </div>
+      </article>
+      <article class="mcp-lane tone-rose">
+        <div class="lane-number">4</div>
+        <div>
+          <h4>Request clarification</h4>
+          <p>Ambiguous task context routes to the PM Orchestrator, which answers from memory or escalates to the founder.</p>
+          <small>request_clarification</small>
+        </div>
+      </article>
+    </div>
+
+    <div class="feedback-band tone-rose">
+      Permission boundary: coding agents can update operational state and ask questions; they cannot create or reorder tasks, edit the PRD, define scope, or override guardrails.
+    </div>
+  </div>
+  <figcaption>Figure 8. MCP execution contract: coding agents read product context, write execution state, and route clarification without owning product scope.</figcaption>
+</figure>
+</section>
+<section id="evaluation-evidence" class="section">
+<h2>8. Evaluation Evidence</h2>
+<p>The current evidence should be presented honestly. The project has strong artifact and scenario evidence, but not yet external user validation.</p>
+<p>Current evidence includes:</p>
+<ul><li>a timestamped design evolution from the initial proposal to the focused product brain,</li><li>multiple working prototypes across the orchestration and product-system cycles,</li><li>generated product-research reports that demonstrate artifact depth,</li><li>implementation notes documenting failure modes and fixes,</li><li>scenario tests across different founder/product-entry contexts,</li><li>a working application architecture with persistent artifacts and MCP tools.</li></ul>
+<p>The scenario tests are useful because they evaluate behavior under live agent runs, including dispatch completion, tool reliability, JSON validity, loop avoidance, and output quality. They are not a substitute for field validation. The next evaluation step should be a founder study that compares ProductSense-assisted planning against ad hoc prompting before coding-agent implementation.</p>
+</section>
+<section id="discussion" class="section">
+<h2>9. Discussion</h2>
+<h3>9.1 Contributions</h3>
+<p>This research makes five contributions.</p>
+<p>First, it documents a design evolution from complete AI product-organization simulation to a focused product brain for AI-native founders.</p>
+<p>Second, it identifies the deterministic/non-deterministic balance as the core architectural problem in agentic product management.</p>
+<p>Third, it proposes a hybrid design pattern: adaptive agents inside deterministic product scaffolding.</p>
+<p>Fourth, it reframes product artifacts as operational context for coding agents rather than static documents for humans.</p>
+<p>Fifth, it introduces an MCP-mediated bridge between product planning and AI software execution.</p>
+<h3>9.2 Implications</h3>
+<p>For founders, the implication is that coding speed should be paired with product memory. The more capable coding agents become, the more valuable clear product context becomes.</p>
+<p>For multi-agent system designers, the implication is that agent autonomy should be bounded by artifact authority. The system should decide what must be remembered, what must be reviewed, and what can change.</p>
+<p>For product management, the implication is that PM work can move from a human-only role into a persistent coordination layer. The founder still owns judgment, but the system can preserve context, make tradeoffs visible, and operationalize decisions.</p>
+<h3>9.3 Limitations</h3>
+<p>This research has four major limitations.</p>
+<p>First, external founder validation has not yet been completed. The current evidence is based on artifact construction, scenario testing, and design reflection.</p>
+<p>Second, the micro-SaaS and solo-founder market framing is supported by industry/community sources and observed builder behavior, but it needs stronger formal study.</p>
+<p>Third, coding-agent tools and MCP are changing quickly. The architecture should be evaluated as a pattern, not tied to one vendor&#x27;s current implementation.</p>
+<p>Fourth, output quality depends on model capability, prompts, tool design, and the quality of founder input.</p>
+</section>
+<section id="conclusion" class="section">
+<h2>10. Conclusion</h2>
+<p>The research began with an ambitious idea: simulate product management using agentic AI. The final answer is more precise. Product management should not be modeled as a rigid deterministic pipeline, because product work is ambiguous, evidence-driven, and full of contextual tradeoffs. It should also not be delegated to unconstrained agents, because product work depends on memory, authority, scope, and consistency.</p>
+<p>The mature pattern is hybrid. Agents reason, but artifacts remember. Agents adapt, but schemas constrain. Agents propose, but the founder decides. Coding agents execute, but ProductSense preserves the why, what, scope, and guardrails.</p>
+<p>As AI democratizes software creation, the next missing layer is not more code generation. It is better product thinking before and during code generation. ProductSense is an attempt to make that product layer persistent, inspectable, and usable by both humans and agents.</p>
+</section>
+<section id="references" class="section">
+<h2>References</h2>
+<p id="ref-1" class="reference-item"><a class="citation" href="#ref-1">[1]</a> Alan R. Hevner, Salvatore T. March, Jinsoo Park, and Sudha Ram. &quot;Design Science in Information Systems Research.&quot; MIS Quarterly, 28(1), 2004. <a href="https://aisel.aisnet.org/misq/vol28/iss1/6/">https://aisel.aisnet.org/misq/vol28/iss1/6/</a></p>
+<p id="ref-2" class="reference-item"><a class="citation" href="#ref-2">[2]</a> Kent Beck et al. &quot;Manifesto for Agile Software Development.&quot; 2001. <a href="https://agilemanifesto.org/">https://agilemanifesto.org/</a></p>
+<p id="ref-3" class="reference-item"><a class="citation" href="#ref-3">[3]</a> Ken Schwaber and Jeff Sutherland. &quot;The 2020 Scrum Guide.&quot; Scrum Guides. <a href="https://scrumguides.org/scrum-guide.html">https://scrumguides.org/scrum-guide.html</a></p>
+<p id="ref-4" class="reference-item"><a class="citation" href="#ref-4">[4]</a> Stack Overflow. &quot;Stack Overflow&#x27;s 2025 Developer Survey Reveals Trust in AI at an All Time Low.&quot; 2025. <a href="https://stackoverflow.co/company/press/archive/stack-overflow-2025-developer-survey/">https://stackoverflow.co/company/press/archive/stack-overflow-2025-developer-survey/</a></p>
+<p id="ref-5" class="reference-item"><a class="citation" href="#ref-5">[5]</a> GitHub Docs. &quot;About GitHub Copilot cloud agent.&quot; <a href="https://docs.github.com/en/copilot/using-github-copilot/coding-agent/about-assigning-tasks-to-copilot">https://docs.github.com/en/copilot/using-github-copilot/coding-agent/about-assigning-tasks-to-copilot</a></p>
+<p id="ref-6" class="reference-item"><a class="citation" href="#ref-6">[6]</a> Thomas Dohmke. &quot;GitHub Copilot: Meet the new coding agent.&quot; GitHub Blog, May 19, 2025; updated May 23, 2025. <a href="https://github.blog/news-insights/product-news/github-copilot-meet-the-new-coding-agent/">https://github.blog/news-insights/product-news/github-copilot-meet-the-new-coding-agent/</a></p>
+<p id="ref-7" class="reference-item"><a class="citation" href="#ref-7">[7]</a> OpenAI. &quot;Introducing Codex.&quot; 2025. <a href="https://openai.com/index/introducing-codex/">https://openai.com/index/introducing-codex/</a></p>
+<p id="ref-8" class="reference-item"><a class="citation" href="#ref-8">[8]</a> Anthropic. &quot;Claude Code by Anthropic.&quot; <a href="https://www.anthropic.com/product/claude-code">https://www.anthropic.com/product/claude-code</a></p>
+<p id="ref-9" class="reference-item"><a class="citation" href="#ref-9">[9]</a> Model Context Protocol. &quot;What is the Model Context Protocol (MCP)?&quot; <a href="https://modelcontextprotocol.io/introduction">https://modelcontextprotocol.io/introduction</a></p>
+<p id="ref-10" class="reference-item"><a class="citation" href="#ref-10">[10]</a> Anthropic. &quot;Introducing the Model Context Protocol.&quot; 2024. <a href="https://www.anthropic.com/news/model-context-protocol">https://www.anthropic.com/news/model-context-protocol</a></p>
+<p id="ref-11" class="reference-item"><a class="citation" href="#ref-11">[11]</a> CrewAI Documentation. &quot;Introduction.&quot; <a href="https://docs.crewai.com/introduction">https://docs.crewai.com/introduction</a></p>
+<p id="ref-12" class="reference-item"><a class="citation" href="#ref-12">[12]</a> LangChain Documentation. &quot;LangGraph overview.&quot; <a href="https://docs.langchain.com/oss/python/langgraph/overview">https://docs.langchain.com/oss/python/langgraph/overview</a></p>
+<p id="ref-13" class="reference-item"><a class="citation" href="#ref-13">[13]</a> Microsoft Research. &quot;AutoGen.&quot; <a href="https://www.microsoft.com/en-us/research/project/autogen/">https://www.microsoft.com/en-us/research/project/autogen/</a></p>
+<p id="ref-14" class="reference-item"><a class="citation" href="#ref-14">[14]</a> Qian et al. &quot;ChatDev: Communicative Agents for Software Development.&quot; arXiv:2307.07924. <a href="https://arxiv.org/abs/2307.07924">https://arxiv.org/abs/2307.07924</a></p>
+<p id="ref-15" class="reference-item"><a class="citation" href="#ref-15">[15]</a> MicroConf. &quot;State of Independent SaaS Report.&quot; <a href="https://microconf.com/state-of-indie-saas">https://microconf.com/state-of-indie-saas</a></p>
+<p id="ref-16" class="reference-item"><a class="citation" href="#ref-16">[16]</a> LangChain Documentation. &quot;Deep Agents overview.&quot; <a href="https://docs.langchain.com/oss/python/deepagents/overview">https://docs.langchain.com/oss/python/deepagents/overview</a></p>
+<p id="ref-17" class="reference-item"><a class="citation" href="#ref-17">[17]</a> LangChain Documentation. &quot;Subagents.&quot; <a href="https://docs.langchain.com/oss/python/deepagents/subagents">https://docs.langchain.com/oss/python/deepagents/subagents</a></p>
+<p id="ref-18" class="reference-item"><a class="citation" href="#ref-18">[18]</a> LangChain Documentation. &quot;LangGraph persistence.&quot; <a href="https://docs.langchain.com/oss/python/langgraph/persistence">https://docs.langchain.com/oss/python/langgraph/persistence</a></p>
+<p id="ref-19" class="reference-item"><a class="citation" href="#ref-19">[19]</a> LangChain Documentation. &quot;LangGraph interrupts.&quot; <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">https://docs.langchain.com/oss/python/langgraph/interrupts</a></p>
+</section>
+    </main>
+  </body>
+</html>
